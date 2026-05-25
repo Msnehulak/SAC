@@ -1,6 +1,7 @@
 Directory structure:
-└── sautoclick/
+└── sautocontrol/
     ├── README.md
+    ├── __init__.py
     ├── LinuxModul.py
     ├── sautoclick.py
     └── WindowsModule.py
@@ -8,103 +9,42 @@ Directory structure:
 ================================================
 FILE: README.md
 ================================================
-# SAutoClick 
-(Snehulak Auto Click / SAC)
+# SAutoControl 
+(Snehulak Auto Control / SAC)
 
-SAutoClick is a library made for automatic bots and automatisation 
+SAutoControl is a library made for bots and automations 
 
+# Warning
+- Now is only working on Linux!
+- Only work on FHD (1920x1080px)
+- Under development
 
+## Commands
+`mouse` Low-level mouse contro
 
-================================================
-FILE: LinuxModul.py
-================================================
-import time
-import sys
-from evdev import UInput, ecodes as e, AbsInfo
-
-SIRKA_MONITORU = 1920
-VYSKA_MONITORU = 1080
-
-class RelativniPohyb:
-    def __init__(self, ui):
-        self._ui = ui
-
-    def __call__(self, x, y):
-        """Umožňuje volat objekt jako funkci: rel(x, y)"""
-        if x != 0: self._ui.write(e.EV_REL, e.REL_X, x)
-        if y != 0: self._ui.write(e.EV_REL, e.REL_Y, y)
-        self._ui.syn()
-
-    def left(self, pixels):
-        """Umožňuje volat: rel.left(px)"""
-        self.__call__(-pixels, 0)
-
-    def right(self, pixels):
-        """Umožňuje volat: rel.right(px)"""
-        self.__call__(pixels, 0)
-
-    def up(self, pixels):
-        """Umožňuje volat: rel.up(px)"""
-        self.__call__(0, -pixels)
-
-    def down(self, pixels):
-        """Umožňuje volat: rel.down(px)"""
-        self.__call__(0, pixels)
+### Relative
+`mouse.rel(x, y)` Move mouse by some amount
+* `mouse.rel.left(px)` Move mouse relativeli to left
+* `mouse.rel.right(px)` Move mouse relativeli right
+* `mouse.rel.up(px)` Move mouse relativeli up
+* `mouse.rel.down(px)` Move mouse relativeli down 
 
 
-class AbsolutniPohyb:
-    def __init__(self, ui):
-        self._ui = ui
-
-    def __call__(self, x, y):
-        """Umožňuje volat objekt jako funkci: abs(x, y)"""
-        if 0 <= x <= SIRKA_MONITORU and 0 <= y <= VYSKA_MONITORU:
-            self._ui.write(e.EV_ABS, e.ABS_X, x)
-            self._ui.write(e.EV_ABS, e.ABS_Y, y)
-            self._ui.syn()
-        else:
-            print(f"[Varování] Souřadnice [{x}, {y}] jsou mimo monitor!")
+### Absolute
+`mouse.abs(x, y)` Move mouse to X, Y
 
 
-# --- HLAVNÍ TŘÍDA PRO MYŠ ---
+### Buttons
+`mouse.btn.press(button)` Press a mouse button <br>
+`mouse.btn.release(button)` Release a mouse button
 
-class Mouse:
-    def __init__(self):
-        # Inicializace uinput
-        osa_x_info = AbsInfo(value=0, min=0, max=SIRKA_MONITORU, fuzz=0, flat=0, resolution=0)
-        osa_y_info = AbsInfo(value=0, min=0, max=VYSKA_MONITORU, fuzz=0, flat=0, resolution=0)
-
-        capabilities = {
-            e.EV_REL: [e.REL_X, e.REL_Y],
-            e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT],
-            e.EV_ABS: [(e.ABS_X, osa_x_info), (e.ABS_Y, osa_y_info)]
-        }
-
-        try:
-            self._ui = UInput(capabilities, name='Moje-Knihovni-Mys', vendor=0x1111, product=0x2222)
-            time.sleep(1.0)
-        except PermissionError:
-            print("\n[Chyba] Nemáš práva k /dev/uinput! Spusť skript jako sudo.\n")
-            sys.exit(1)
-
-        # Tady propojíme ty pomocné třídy do instancí uvnitř myši!
-        self.rel = RelativniPohyb(self._ui)
-        self.abs = AbsolutniPohyb(self._ui)
-
-    def click(self):
-        """Kliknutí myši"""
-        self._ui.write(e.EV_KEY, e.BTN_LEFT, 1)
-        self._ui.syn()
-        time.sleep(0.05)
-        self._ui.write(e.EV_KEY, e.BTN_LEFT, 0)
-        self._ui.syn()
-
-mouse = Mouse()
+#### Note
+button is ['left', 'right']
 
 
 
 ================================================
-FILE: sautoclick.py
+FILE: __init__.py
 ================================================
 import platform
 import sys
@@ -128,6 +68,144 @@ elif current_os == "Windows":
 else:
     print(f"[Chyba] Nepodporovaný OS: {current_os}")
     sys.exit(1)
+
+
+
+
+
+================================================
+FILE: LinuxModul.py
+================================================
+import time
+import sys
+from evdev import UInput, ecodes as e, AbsInfo
+
+SIRKA_MONITORU = 1920
+VYSKA_MONITORU = 1080
+
+class RelativniPohyb:
+    def __init__(self, ui):
+        self._ui = ui
+
+    def __call__(self, x, y):
+        """Move mouse relative by X, Y amount of PX"""
+        if x != 0: self._ui.write(e.EV_REL, e.REL_X, x)
+        if y != 0: self._ui.write(e.EV_REL, e.REL_Y, y)
+        if x or y: self._ui.syn()
+
+    def left(self, pixels):
+        """Move mouse relativeli left"""
+        self.__call__(-pixels, 0)
+
+    def right(self, pixels):
+        """Move mouse relativeli right"""
+        self.__call__(pixels, 0)
+
+    def up(self, pixels):
+        """Move mouse relativeli up"""
+        self.__call__(0, -pixels)
+
+    def down(self, pixels):
+        """Move mouse relativeli down"""
+        self.__call__(0, pixels)
+
+
+class AbsolutniPohyb:
+    def __init__(self, ui):
+        self._ui = ui
+
+    def __call__(self, x, y):
+        """Move mouse to X, Y positon"""
+        if 0 <= x <= SIRKA_MONITORU and 0 <= y <= VYSKA_MONITORU:
+            self._ui.write(e.EV_ABS, e.ABS_X, x)
+            self._ui.write(e.EV_ABS, e.ABS_Y, y)
+            self._ui.syn()
+        else:
+            print(f"[Warning] position [{x}, {y}] is out of monitor!")
+
+
+class ButtonController:
+    def __init__(self, ui):
+        self._ui = ui
+
+    def press(self, button: str):
+        """Press mouse button on mouse\n'left'   left button\n'right'  right button"""
+        button = button.strip().lower()
+        if button == "left": self._ui.write(e.EV_KEY, e.BTN_LEFT, 1)
+        if button == "right": self._ui.write(e.EV_KEY, e.BTN_RIGHT, 1)
+        if button in ["left", "right"]: self._ui.syn()
+
+    def release(self, button: str):
+        """Release mouse button on mouse\n'left'   left button\n'right'  right button"""
+        button = button.strip().lower()
+        if button == "left": self._ui.write(e.EV_KEY, e.BTN_LEFT, 0)
+        if button == "right": self._ui.write(e.EV_KEY, e.BTN_RIGHT, 0)
+        if button in ["left", "right"]: self._ui.syn()
+
+    def click(self, button: str, duration: float = 0.05):
+        """Mouse click"""
+        self.press(button)
+        time.sleep(duration)
+        self.release(button)
+
+
+class Mouse:
+    def __init__(self):
+        # Inicializace uinput
+        osa_x_info = AbsInfo(value=0, min=0, max=SIRKA_MONITORU, fuzz=0, flat=0, resolution=0)
+        osa_y_info = AbsInfo(value=0, min=0, max=VYSKA_MONITORU, fuzz=0, flat=0, resolution=0)
+
+        capabilities = {
+            e.EV_REL: [e.REL_X, e.REL_Y],
+            e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT],
+            e.EV_ABS: [(e.ABS_X, osa_x_info), (e.ABS_Y, osa_y_info)]
+        }
+
+        try:
+            self._ui = UInput(capabilities, name='My-Mouse', vendor=0x1111, product=0x2222)
+            time.sleep(1.0)
+        except PermissionError:
+            print("\n[Error] You don't have /dev/uinput permission! Run with sudo.\n")
+            sys.exit(1)
+
+        self.rel = RelativniPohyb(self._ui)
+        self.abs = AbsolutniPohyb(self._ui)
+        self.btn = ButtonController(self._ui)
+
+mouse = Mouse()
+
+
+
+
+
+
+================================================
+FILE: sautoclick.py
+================================================
+import platform
+import sys
+
+current_os = platform.system()
+print(f"Tvůj OS je: {current_os}")
+
+mouse = None
+
+if current_os == "Linux":
+    try:
+        from .LinuxModul import mouse
+    except ImportError:
+        print("[Chyba] Nepodařilo se importovat LinuxModul. Zkontroluj závislosti.")
+        sys.exit(1)
+
+elif current_os == "Windows":
+    print("[sautoclick] Windows podpora zatím není plně naimplementována.")
+    pass
+
+else:
+    print(f"[Chyba] Nepodporovaný OS: {current_os}")
+    sys.exit(1)
+
+
 
 
 

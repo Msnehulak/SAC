@@ -10,25 +10,25 @@ class RelativniPohyb:
         self._ui = ui
 
     def __call__(self, x, y):
-        """Umožňuje volat objekt jako funkci: rel(x, y)"""
+        """Move mouse relative by X, Y amount of PX"""
         if x != 0: self._ui.write(e.EV_REL, e.REL_X, x)
         if y != 0: self._ui.write(e.EV_REL, e.REL_Y, y)
-        self._ui.syn()
+        if x or y: self._ui.syn()
 
     def left(self, pixels):
-        """Umožňuje volat: rel.left(px)"""
+        """Move mouse relativeli left"""
         self.__call__(-pixels, 0)
 
     def right(self, pixels):
-        """Umožňuje volat: rel.right(px)"""
+        """Move mouse relativeli right"""
         self.__call__(pixels, 0)
 
     def up(self, pixels):
-        """Umožňuje volat: rel.up(px)"""
+        """Move mouse relativeli up"""
         self.__call__(0, -pixels)
 
     def down(self, pixels):
-        """Umožňuje volat: rel.down(px)"""
+        """Move mouse relativeli down"""
         self.__call__(0, pixels)
 
 
@@ -37,16 +37,39 @@ class AbsolutniPohyb:
         self._ui = ui
 
     def __call__(self, x, y):
-        """Umožňuje volat objekt jako funkci: abs(x, y)"""
+        """Move mouse to X, Y positon"""
         if 0 <= x <= SIRKA_MONITORU and 0 <= y <= VYSKA_MONITORU:
             self._ui.write(e.EV_ABS, e.ABS_X, x)
             self._ui.write(e.EV_ABS, e.ABS_Y, y)
             self._ui.syn()
         else:
-            print(f"[Varování] Souřadnice [{x}, {y}] jsou mimo monitor!")
+            print(f"[Warning] position [{x}, {y}] is out of monitor!")
 
 
-# --- HLAVNÍ TŘÍDA PRO MYŠ ---
+class ButtonController:
+    def __init__(self, ui):
+        self._ui = ui
+
+    def press(self, button: str):
+        """Press mouse button on mouse\n'left'   left button\n'right'  right button"""
+        button = button.strip().lower()
+        if button == "left": self._ui.write(e.EV_KEY, e.BTN_LEFT, 1)
+        if button == "right": self._ui.write(e.EV_KEY, e.BTN_RIGHT, 1)
+        if button in ["left", "right"]: self._ui.syn()
+
+    def release(self, button: str):
+        """Release mouse button on mouse\n'left'   left button\n'right'  right button"""
+        button = button.strip().lower()
+        if button == "left": self._ui.write(e.EV_KEY, e.BTN_LEFT, 0)
+        if button == "right": self._ui.write(e.EV_KEY, e.BTN_RIGHT, 0)
+        if button in ["left", "right"]: self._ui.syn()
+
+    def click(self, button: str, duration: float = 0.05):
+        """Mouse click"""
+        self.press(button)
+        time.sleep(duration)
+        self.release(button)
+
 
 class Mouse:
     def __init__(self):
@@ -61,22 +84,17 @@ class Mouse:
         }
 
         try:
-            self._ui = UInput(capabilities, name='Moje-Knihovni-Mys', vendor=0x1111, product=0x2222)
+            self._ui = UInput(capabilities, name='My-Mouse', vendor=0x1111, product=0x2222)
             time.sleep(1.0)
         except PermissionError:
-            print("\n[Chyba] Nemáš práva k /dev/uinput! Spusť skript jako sudo.\n")
+            print("\n[Error] You don't have /dev/uinput permission! Run with sudo.\n")
             sys.exit(1)
 
-        # Tady propojíme ty pomocné třídy do instancí uvnitř myši!
         self.rel = RelativniPohyb(self._ui)
         self.abs = AbsolutniPohyb(self._ui)
-
-    def click(self):
-        """Kliknutí myši"""
-        self._ui.write(e.EV_KEY, e.BTN_LEFT, 1)
-        self._ui.syn()
-        time.sleep(0.05)
-        self._ui.write(e.EV_KEY, e.BTN_LEFT, 0)
-        self._ui.syn()
+        self.btn = ButtonController(self._ui)
 
 mouse = Mouse()
+
+
+
