@@ -1,9 +1,9 @@
 Directory structure:
-└── sautocontrol/
+└── SAC/
     ├── README.md
     ├── __init__.py
-    ├── LinuxModul.py
-    ├── sautoclick.py
+    ├── LICENSE
+    ├── LinuxModule.py
     └── WindowsModule.py
 
 ================================================
@@ -14,12 +14,14 @@ FILE: README.md
 
 SAutoControl is a library made for bots and automations 
 
+---
 # Warning
 - Now is only working on Linux!
 - Only work on FHD (1920x1080px)
-- Under development
+- Under early development!
 
-## Commands
+---
+# Commands
 `mouse` Low-level mouse contro
 
 ### Relative
@@ -41,6 +43,18 @@ SAutoControl is a library made for bots and automations
 #### Note
 button is ['left', 'right']
 
+---
+# Idea
+From `LinuxModule.py` and `WindowsModule.py` take basic commands to contro mouse and keyboard. 
+Theas basic commands are going to be used to create more complex commands like: click to box, smooth move and more.
+
+---
+# Road Map
+-[X] Load Screan size insted of lix FHD
+-[ ] Add Windows support
+-[ ] Add more complex commands
+-[X] Add keyboard support
+
 
 
 ================================================
@@ -48,40 +62,134 @@ FILE: __init__.py
 ================================================
 import platform
 import sys
+from time import sleep
 
-current_os = platform.system()
-print(f"Tvůj OS je: {current_os}")
+_current_os = platform.system()
+_controller = None
 
-mouse = None
-
-if current_os == "Linux":
+if _current_os == "Linux":
     try:
-        from LinuxModul import mouse
+        from .LinuxModule import _controller
     except ImportError:
         print("[Chyba] Nepodařilo se importovat LinuxModul. Zkontroluj závislosti.")
         sys.exit(1)
 
-elif current_os == "Windows":
+elif _current_os == "Windows":
     print("[sautoclick] Windows podpora zatím není plně naimplementována.")
     pass
 
 else:
-    print(f"[Chyba] Nepodporovaný OS: {current_os}")
+    print(f"[Error] Unsupported OS: {_current_os}")
     sys.exit(1)
+
+class Keyboard:
+    def __init__(self) -> None:
+        pass
+
+
+class Mouse:
+    def __init__(self) -> None:
+        pass
+
+
+
+keyboard = Keyboard()
+mouse = Mouse()
+
+
 
 
 
 
 
 ================================================
-FILE: LinuxModul.py
+FILE: LICENSE
+================================================
+MIT License
+
+Copyright (c) 2026 Maxim
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+
+================================================
+FILE: LinuxModule.py
 ================================================
 import time
 import sys
 from evdev import UInput, ecodes as e, AbsInfo
+import subprocess
 
-SIRKA_MONITORU = 1920
-VYSKA_MONITORU = 1080
+def get_screen_size():
+    try:
+        output = subprocess.check_output("xrandr | grep '*'", shell=True).decode()
+        resolution = output.split()[0].split('x')
+        print(f"Screen Size: {resolution[0]}x{resolution[1]}")
+        return int(resolution[0]), int(resolution[1])
+    except Exception:
+        return 1920, 1080
+
+monitor_width, monitor_height = get_screen_size()
+
+class Keyboard:
+    def __init__(self, ui):
+        self._ui = ui
+
+        self._key_map = {
+            'a': e.KEY_A, 'b': e.KEY_B, 'c': e.KEY_C, 'd': e.KEY_D, 'e': e.KEY_E,
+            'f': e.KEY_F, 'g': e.KEY_G, 'h': e.KEY_H, 'i': e.KEY_I, 'j': e.KEY_J,
+            'k': e.KEY_K, 'l': e.KEY_L, 'm': e.KEY_M, 'n': e.KEY_N, 'o': e.KEY_O,
+            'p': e.KEY_P, 'q': e.KEY_Q, 'r': e.KEY_R, 's': e.KEY_S, 't': e.KEY_T,
+            'u': e.KEY_U, 'v': e.KEY_V, 'w': e.KEY_W, 'x': e.KEY_X, 'y': e.KEY_Y, 'z': e.KEY_Z,
+            '1': e.KEY_1, '2': e.KEY_2, '3': e.KEY_3, '4': e.KEY_4, '5': e.KEY_5,
+            '6': e.KEY_6, '7': e.KEY_7, '8': e.KEY_8, '9': e.KEY_9, '0': e.KEY_0,
+            ' ': e.KEY_SPACE, '\n': e.KEY_ENTER, '\t': e.KEY_TAB,
+            'enter': e.KEY_ENTER, 'backspace': e.KEY_BACKSPACE, 'space': e.KEY_SPACE,
+            'shift': e.KEY_LEFTSHIFT, 'ctrl': e.KEY_LEFTCTRL, 'alt': e.KEY_LEFTALT,
+            'esc': e.KEY_ESC, 'tab': e.KEY_TAB
+        }
+
+    def _get_key_code(self, key: str):
+        """Pomocná metoda, která převede string na číselný kód z evdev"""
+        cleaned_key = key.strip().lower()
+        
+        key_code = self._key_map.get(cleaned_key)
+        
+        if key_code is None:
+            print(f"[Warning] Neznámá klávesa: {key}")
+        else:
+            return key_code
+
+    def press(self, key: str):
+        """Press key on keyboard"""
+        key_code = self._get_key_code(key)
+        
+        self._ui.write(e.EV_KEY, key_code, 1)
+        self._ui.syn()
+
+    def release(self, key: str):
+        """Release key on keyboard"""
+        key_code = self._get_key_code(key)
+        
+        self._ui.write(e.EV_KEY, key_code, 0)
+        self._ui.syn()
 
 class RelativniPohyb:
     def __init__(self, ui):
@@ -110,13 +218,13 @@ class RelativniPohyb:
         self.__call__(0, pixels)
 
 
-class AbsolutniPohyb:
+class AbsolutniPohyb: 
     def __init__(self, ui):
         self._ui = ui
 
     def __call__(self, x, y):
-        """Move mouse to X, Y positon"""
-        if 0 <= x <= SIRKA_MONITORU and 0 <= y <= VYSKA_MONITORU:
+        """Move mouse to absolute X, Y positon"""
+        if 0 <= x <= monitor_width and 0 <= y <= monitor_height:
             self._ui.write(e.EV_ABS, e.ABS_X, x)
             self._ui.write(e.EV_ABS, e.ABS_Y, y)
             self._ui.syn()
@@ -127,20 +235,28 @@ class AbsolutniPohyb:
 class ButtonController:
     def __init__(self, ui):
         self._ui = ui
-
+        self._btn = {
+            "left": e.BTN_LEFT,
+            "right": e.BTN_RIGHT
+        }
+         
     def press(self, button: str):
         """Press mouse button on mouse\n'left'   left button\n'right'  right button"""
         button = button.strip().lower()
-        if button == "left": self._ui.write(e.EV_KEY, e.BTN_LEFT, 1)
-        if button == "right": self._ui.write(e.EV_KEY, e.BTN_RIGHT, 1)
-        if button in ["left", "right"]: self._ui.syn()
+        if button in self._btn:
+            self._ui.write(e.EV_KEY, self._btn[button], 1)
+            self._ui.syn()
+        else:
+            print(f"[Warning] Unknown button: {button}")
 
     def release(self, button: str):
         """Release mouse button on mouse\n'left'   left button\n'right'  right button"""
         button = button.strip().lower()
-        if button == "left": self._ui.write(e.EV_KEY, e.BTN_LEFT, 0)
-        if button == "right": self._ui.write(e.EV_KEY, e.BTN_RIGHT, 0)
-        if button in ["left", "right"]: self._ui.syn()
+        if button in self._btn:
+            self._ui.write(e.EV_KEY, self._btn[button], 0)
+            self._ui.syn()
+        else:
+            print(f"[Warning] Unknown button: {button}")
 
     def click(self, button: str, duration: float = 0.05):
         """Mouse click"""
@@ -149,21 +265,22 @@ class ButtonController:
         self.release(button)
 
 
-class Mouse:
+class Controller:
     def __init__(self):
-        # Inicializace uinput
-        osa_x_info = AbsInfo(value=0, min=0, max=SIRKA_MONITORU, fuzz=0, flat=0, resolution=0)
-        osa_y_info = AbsInfo(value=0, min=0, max=VYSKA_MONITORU, fuzz=0, flat=0, resolution=0)
+        osa_x_info = AbsInfo(value=0, min=0, max=monitor_width, fuzz=0, flat=0, resolution=0)
+        osa_y_info = AbsInfo(value=0, min=0, max=monitor_height, fuzz=0, flat=0, resolution=0)
+
+        all_keys = [k for k in range(e.KEY_RESERVED, e.KEY_MAX)]
 
         capabilities = {
             e.EV_REL: [e.REL_X, e.REL_Y],
-            e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT],
+            e.EV_KEY: [e.BTN_LEFT, e.BTN_RIGHT] + all_keys,
             e.EV_ABS: [(e.ABS_X, osa_x_info), (e.ABS_Y, osa_y_info)]
         }
 
         try:
             self._ui = UInput(capabilities, name='My-Mouse', vendor=0x1111, product=0x2222)
-            time.sleep(1.0)
+            time.sleep(0.1)
         except PermissionError:
             print("\n[Error] You don't have /dev/uinput permission! Run with sudo.\n")
             sys.exit(1)
@@ -171,39 +288,9 @@ class Mouse:
         self.rel = RelativniPohyb(self._ui)
         self.abs = AbsolutniPohyb(self._ui)
         self.btn = ButtonController(self._ui)
+        self.key = Keyboard(self._ui)
 
-mouse = Mouse()
-
-
-
-
-
-
-================================================
-FILE: sautoclick.py
-================================================
-import platform
-import sys
-
-current_os = platform.system()
-print(f"Tvůj OS je: {current_os}")
-
-mouse = None
-
-if current_os == "Linux":
-    try:
-        from .LinuxModul import mouse
-    except ImportError:
-        print("[Chyba] Nepodařilo se importovat LinuxModul. Zkontroluj závislosti.")
-        sys.exit(1)
-
-elif current_os == "Windows":
-    print("[sautoclick] Windows podpora zatím není plně naimplementována.")
-    pass
-
-else:
-    print(f"[Chyba] Nepodporovaný OS: {current_os}")
-    sys.exit(1)
+_controller = Controller()
 
 
 

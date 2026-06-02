@@ -3,12 +3,14 @@
 
 SAutoControl is a library made for bots and automations 
 
+---
 # Warning
 - Now is only working on Linux!
 - Only work on FHD (1920x1080px)
-- Under development
+- Under early development!
 
-## Commands
+---
+# Commands
 `mouse` Low-level mouse contro
 
 ### Relative
@@ -29,3 +31,15 @@ SAutoControl is a library made for bots and automations
 
 #### Note
 button is ['left', 'right']
+
+---
+# Idea
+From `LinuxModule.py` and `WindowsModule.py` take basic commands to contro mouse and keyboard. 
+Theas basic commands are going to be used to create more complex commands like: click to box, smooth move and more.
+
+---
+# Road Map
+-[X] Load Screan size insted of lix FHD
+-[ ] Add Windows support
+-[ ] Add more complex commands
+-[X] Add keyboard support

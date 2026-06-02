@@ -1,24 +1,39 @@
 import platform
 import sys
+from time import sleep
 
-current_os = platform.system()
-print(f"Tvůj OS je: {current_os}")
+_current_os = platform.system()
+_controller = None
 
-mouse = None
-
-if current_os == "Linux":
+if _current_os == "Linux":
     try:
-        from LinuxModul import mouse
+        from .LinuxModule import _controller
     except ImportError:
         print("[Chyba] Nepodařilo se importovat LinuxModul. Zkontroluj závislosti.")
         sys.exit(1)
 
-elif current_os == "Windows":
+elif _current_os == "Windows":
     print("[sautoclick] Windows podpora zatím není plně naimplementována.")
     pass
 
 else:
-    print(f"[Chyba] Nepodporovaný OS: {current_os}")
+    print(f"[Error] Unsupported OS: {_current_os}")
     sys.exit(1)
+
+class Keyboard:
+    def __init__(self) -> None:
+        pass
+
+
+class Mouse:
+    def __init__(self) -> None:
+        pass
+
+
+
+keyboard = Keyboard()
+mouse = Mouse()
+
+
 
 
